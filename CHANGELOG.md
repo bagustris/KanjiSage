@@ -12,6 +12,7 @@ Single source of truth for version: `VERSION` file at repo root.
 ### Changed
 ### Fixed
 - Furigana with a long vowel, such as 珈琲 (こーひー) or 頁 (ぺーじ), showed ゜ instead of ー
+- The "Enable AI-enhanced readings" switch was never saved, so AI enhancement could not be turned off
 ### Removed
 
 ## v1.6.1 (2026-03-01)
