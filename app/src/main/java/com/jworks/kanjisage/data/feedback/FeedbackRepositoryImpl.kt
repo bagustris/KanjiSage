@@ -10,10 +10,12 @@ import com.jworks.kanjisage.domain.repository.FeedbackRepository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.ktor.client.call.body
+import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -89,7 +91,7 @@ class FeedbackRepositoryImpl @Inject constructor(
     ): List<FeedbackWithHistory> = withContext(Dispatchers.IO) {
         try {
             val queryParams = buildString {
-                append("user_email=$email")
+                append("user_email=${email.encodeURLParameter()}")
                 append("&app_id=$appId")
                 if (sinceId != null) {
                     append("&since_id=$sinceId")
@@ -120,13 +122,13 @@ class FeedbackRepositoryImpl @Inject constructor(
                     ),
                     createdAt = item["created_at"]?.jsonPrimitive?.content ?: "",
                     updatedAt = item["updated_at"]?.jsonPrimitive?.content ?: "",
-                    completionNote = item["completion_note"]?.jsonPrimitive?.content
+                    completionNote = item["completion_note"]?.jsonPrimitive?.contentOrNull
                 )
 
                 val history = item["status_history"]?.jsonArray?.map { historyElement ->
                     val h = historyElement.jsonObject
                     FeedbackStatusChange(
-                        oldStatus = h["old_status"]?.jsonPrimitive?.content?.let {
+                        oldStatus = h["old_status"]?.jsonPrimitive?.contentOrNull?.let {
                             FeedbackStatus.fromString(it)
                         },
                         newStatus = FeedbackStatus.fromString(
@@ -134,7 +136,7 @@ class FeedbackRepositoryImpl @Inject constructor(
                         ),
                         changedBy = h["changed_by"]?.jsonPrimitive?.content ?: "",
                         changedAt = h["changed_at"]?.jsonPrimitive?.content ?: "",
-                        note = h["note"]?.jsonPrimitive?.content
+                        note = h["note"]?.jsonPrimitive?.contentOrNull
                     )
                 } ?: emptyList()
 
