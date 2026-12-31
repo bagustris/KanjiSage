@@ -16,6 +16,7 @@ Single source of truth for version: `VERSION` file at repo root.
 - After a broken streak, the 7-day streak bonus was not paid again until the new streak was longer than the old one
 - Feedback history showed "Note: null" for items without a note and stayed empty for e-mail addresses with a `+`
 - Linking a Google account closed the screen before Google answered, so guests could never sign in
+- Scanning stopped within a minute after upgrading to Premium during a free scan
 ### Removed
 
 ## v1.6.1 (2026-03-01)

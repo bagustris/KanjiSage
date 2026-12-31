@@ -600,6 +600,8 @@ class CameraViewModel @Inject constructor(
                 delay(1000)
                 _scanTimerSeconds.value = _scanTimerSeconds.value - 1
             }
+            // Upgraded while the free timer was running: no limit any more
+            if (subscriptionManager.isPremium()) return@launch
             // Timer expired
             _isScanActive.value = false
             _isPaused.value = true
