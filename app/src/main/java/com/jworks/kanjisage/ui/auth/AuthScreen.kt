@@ -66,8 +66,10 @@ fun AuthScreen(
     }
 
     // Only auto-continue after an explicit sign-in attempt from this screen.
+    // Guests are SignedIn too (isAnonymous), so wait until the account is really linked:
+    // leaving earlier would drop the pending Google sign-in result.
     LaunchedEffect(authState, signInRequested) {
-        if (signInRequested && authState is AuthState.SignedIn) {
+        if (signInRequested && (authState as? AuthState.SignedIn)?.isAnonymous == false) {
             signInRequested = false
             onSignedIn()
         }

@@ -13,6 +13,19 @@ class KuromojiTokenizer @Inject constructor() {
 
     companion object {
         private const val TAG = "KuromojiTokenizer"
+
+        internal fun katakanaToHiragana(text: String): String {
+            val sb = StringBuilder()
+            for (ch in text) {
+                // ァ..ヶ only: ー and ・ have no hiragana counterpart and must stay as they are
+                if (ch in '\u30A1'..'\u30F6') {
+                    sb.append((ch.code - 0x60).toChar())
+                } else {
+                    sb.append(ch)
+                }
+            }
+            return sb.toString()
+        }
     }
 
     private var tokenizer: Tokenizer? = null
@@ -61,17 +74,5 @@ class KuromojiTokenizer @Inject constructor() {
             pos = idx + surface.length
         }
         return result
-    }
-
-    private fun katakanaToHiragana(text: String): String {
-        val sb = StringBuilder()
-        for (ch in text) {
-            if (ch in '\u30A0'..'\u30FF') {
-                sb.append((ch.code - 0x60).toChar())
-            } else {
-                sb.append(ch)
-            }
-        }
-        return sb.toString()
     }
 }

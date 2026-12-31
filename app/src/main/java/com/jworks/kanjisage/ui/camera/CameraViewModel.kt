@@ -264,6 +264,7 @@ class CameraViewModel @Inject constructor(
                     val ctx = lastContext ?: return@launch
                     awardFavoriteCoin(ctx, kanji)
                     earnRules.incrementTotalWordsSaved(ctx)
+                    if (authRepository.getAccessToken() == null) return@launch
                     val wordMilestones = earnRules.checkCumulativeWordMilestones(ctx)
                     for (milestone in wordMilestones) { awardMilestoneCoin(ctx, milestone) }
                 }
@@ -284,6 +285,7 @@ class CameraViewModel @Inject constructor(
                     val ctx = lastContext ?: return@launch
                     awardFavoriteCoin(ctx, word)
                     earnRules.incrementTotalWordsSaved(ctx)
+                    if (authRepository.getAccessToken() == null) return@launch
                     val wordMilestones = earnRules.checkCumulativeWordMilestones(ctx)
                     for (milestone in wordMilestones) { awardMilestoneCoin(ctx, milestone) }
                 }
@@ -293,9 +295,12 @@ class CameraViewModel @Inject constructor(
         }
     }
 
+    // earnRules.check*() marks a reward as claimed, so only ask once there is an account to
+    // credit. Otherwise guests would use up one-time milestones without getting the coins.
+
     private suspend fun awardDictionaryLookupCoin(context: Context, word: String) {
-        val earnAction = earnRules.checkDictionaryLookup(context) ?: return
         val token = authRepository.getAccessToken() ?: return
+        val earnAction = earnRules.checkDictionaryLookup(context) ?: return
         try {
             jCoinClient.earn(
                 accessToken = token,
@@ -314,8 +319,8 @@ class CameraViewModel @Inject constructor(
     }
 
     private suspend fun awardFirstScanCoin(context: Context) {
-        val earnAction = earnRules.checkFirstScan(context) ?: return
         val token = authRepository.getAccessToken() ?: return
+        val earnAction = earnRules.checkFirstScan(context) ?: return
         try {
             jCoinClient.earn(
                 accessToken = token,
@@ -331,8 +336,8 @@ class CameraViewModel @Inject constructor(
     }
 
     private suspend fun awardFavoriteCoin(context: Context, item: String) {
-        val earnAction = earnRules.checkFavorite(context) ?: return
         val token = authRepository.getAccessToken() ?: return
+        val earnAction = earnRules.checkFavorite(context) ?: return
         try {
             jCoinClient.earn(
                 accessToken = token,
@@ -349,8 +354,8 @@ class CameraViewModel @Inject constructor(
     }
 
     private suspend fun awardScanMilestoneCoin(context: Context) {
-        val earnAction = earnRules.checkScanMilestone(context) ?: return
         val token = authRepository.getAccessToken() ?: return
+        val earnAction = earnRules.checkScanMilestone(context) ?: return
         try {
             jCoinClient.earn(
                 accessToken = token,
@@ -415,8 +420,8 @@ class CameraViewModel @Inject constructor(
     }
 
     private suspend fun awardScanChallengeCoin(context: Context, kanji: String) {
-        val earnAction = earnRules.checkScanChallenge(context) ?: return
         val token = authRepository.getAccessToken() ?: return
+        val earnAction = earnRules.checkScanChallenge(context) ?: return
         try {
             jCoinClient.earn(
                 accessToken = token,
@@ -436,8 +441,8 @@ class CameraViewModel @Inject constructor(
 
     fun awardShareCoin(context: Context) {
         viewModelScope.launch {
-            val earnAction = earnRules.checkShare(context) ?: return@launch
             val token = authRepository.getAccessToken() ?: return@launch
+            val earnAction = earnRules.checkShare(context) ?: return@launch
             try {
                 jCoinClient.earn(token, earnAction.sourceType, earnAction.coins).onSuccess {
                     Log.d(TAG, "Share coin awarded: ${it.coinsAwarded}")
@@ -566,6 +571,7 @@ class CameraViewModel @Inject constructor(
                 awardScanMilestoneCoin(context)
                 awardStreakCoin(context)
                 // Cumulative scan milestones (100/500/1000)
+                if (authRepository.getAccessToken() == null) return@launch
                 val scanMilestones = earnRules.checkCumulativeScanMilestones(context)
                 for (milestone in scanMilestones) { awardMilestoneCoin(context, milestone) }
             } catch (e: Exception) {
@@ -600,6 +606,8 @@ class CameraViewModel @Inject constructor(
                 delay(1000)
                 _scanTimerSeconds.value = _scanTimerSeconds.value - 1
             }
+            // Upgraded while the free timer was running: no limit any more
+            if (subscriptionManager.isPremium()) return@launch
             // Timer expired
             _isScanActive.value = false
             _isPaused.value = true
