@@ -65,6 +65,9 @@ class JCoinEarnRules @Inject constructor() {
 
             val newStreak = if (lastScanDate == yesterday) currentStreak + 1 else 1
 
+            // A broken streak starts a new 7-day cycle, so its weekly bonuses can be earned again
+            val claimedWeek = if (newStreak == 1) 0 else prefs.getInt(KEY_STREAK_CLAIMED_WEEK, 0)
+
             prefs.edit()
                 .putString(KEY_DATE, today)
                 .putInt(KEY_DAILY_EARNED, 0)
@@ -76,6 +79,7 @@ class JCoinEarnRules @Inject constructor() {
                 .putInt(KEY_CHALLENGE_COUNT, 0)
                 .putInt(KEY_SCAN_COUNT_TODAY, 0)
                 .putInt(KEY_STREAK_DAYS, newStreak)
+                .putInt(KEY_STREAK_CLAIMED_WEEK, claimedWeek)
                 .apply()
         }
     }
